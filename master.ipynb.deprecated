@@ -1,0 +1,562 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "39bee600",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import zipfile\n",
+    "import pandas as pd\n",
+    "import os"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "e7ca866a",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "archivos = {\n",
+    "    \"awards\": \"com_awards.csv\",\n",
+    "    \"awa_suppliers\": \"com_awa_suppliers.csv\",\n",
+    "    \"contracts\": \"com_contracts.csv\",\n",
+    "    \"con_items\": \"com_con_items.csv\",\n",
+    "    \"parties\": \"com_parties.csv\",\n",
+    "    \"records\": \"records.csv\"\n",
+    "}\n",
+    "\n",
+    "dfs = {}\n",
+    "\n",
+    "for mes in range(1, 13):\n",
+    "    periodo = f\"2025-{mes:02d}\"\n",
+    "    zip_name = f\"data/{periodo}_seace_v3_csv.zip\"\n",
+    "\n",
+    "    print(f\"\\nProcesando {zip_name}\")\n",
+    "\n",
+    "    dfs[periodo] = {}\n",
+    "\n",
+    "    with zipfile.ZipFile(zip_name) as z:\n",
+    "        for nombre, archivo in archivos.items():\n",
+    "            print(f\"  Leyendo {archivo}...\")\n",
+    "            dfs[periodo][nombre] = pd.read_csv(\n",
+    "                z.open(archivo),\n",
+    "                low_memory=False\n",
+    "            )\n",
+    "\n",
+    "print(\"Archivos cargados\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "7d2f6f1a",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Leyendo com_awards.csv...\n",
+      "Leyendo com_awa_suppliers.csv...\n",
+      "Leyendo com_contracts.csv...\n",
+      "Leyendo com_con_items.csv...\n",
+      "Leyendo com_parties.csv...\n",
+      "Leyendo records.csv...\n",
+      "Archivos cargados\n"
+     ]
+    }
+   ],
+   "source": [
+    "base = \"data/2025-01_seace_v3_csv\"\n",
+    "\n",
+    "archivos = {\n",
+    "    \"awards\": \"com_awards.csv\",\n",
+    "    \"awa_suppliers\": \"com_awa_suppliers.csv\",\n",
+    "    \"contracts\": \"com_contracts.csv\",\n",
+    "    \"con_items\": \"com_con_items.csv\",\n",
+    "    \"parties\": \"com_parties.csv\",\n",
+    "    \"records\": \"records.csv\"\n",
+    "}\n",
+    "\n",
+    "dfs = {}\n",
+    "\n",
+    "for nombre, archivo in archivos.items():\n",
+    "    ruta = os.path.join(base, archivo)\n",
+    "    print(f\"Leyendo {archivo}...\")\n",
+    "    dfs[nombre] = pd.read_csv(ruta, low_memory=False)\n",
+    "\n",
+    "print(\"Archivos cargados\")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "bca356d2",
+   "metadata": {},
+   "source": [
+    "### **Crear versiones limpias**"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "dbe752a5",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Records\n",
+    "records_clean = dfs[\"records\"].rename(columns={\n",
+    "    'compiledRelease/buyer/name': 'buyer_name',\n",
+    "    'compiledRelease/buyer/id': 'buyer_id',\n",
+    "\n",
+    "    'compiledRelease/planning/budget/project': 'project_name',\n",
+    "    'compiledRelease/planning/budget/projectID': 'project_id',\n",
+    "    'compiledRelease/planning/budget/amount/amount': 'budget_amount',\n",
+    "\n",
+    "    'compiledRelease/tender/id': 'tender_id',\n",
+    "    'compiledRelease/tender/datePublished': 'tender_date',\n",
+    "\n",
+    "    'compiledRelease/tender/procurementMethodDetails': 'procurement_type',\n",
+    "    'compiledRelease/tender/mainProcurementCategory': 'category',\n",
+    "\n",
+    "    'compiledRelease/tender/value/amount_PEN': 'tender_amount',\n",
+    "\n",
+    "    'compiledRelease/tender/numberOfTenderers': 'number_of_tenderers'\n",
+    "})"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "8d9a7fec",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "records_clean = records_clean[[\n",
+    "    'ocid',\n",
+    "    'buyer_id',\n",
+    "    'buyer_name',\n",
+    "    'project_id',\n",
+    "    'project_name',\n",
+    "    'tender_id',\n",
+    "    'tender_date',\n",
+    "    'procurement_type',\n",
+    "    'category',\n",
+    "    'budget_amount',\n",
+    "    'tender_amount',\n",
+    "    'number_of_tenderers'\n",
+    "]]"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "7c2a47f3",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Awards\n",
+    "awards_clean = dfs[\"awards\"].rename(columns={\n",
+    "    'compiledRelease/awards/0/id': 'award_id',\n",
+    "    'compiledRelease/awards/0/value/amount': 'award_amount',\n",
+    "    'compiledRelease/awards/0/date': 'award_date'\n",
+    "})\n",
+    "\n",
+    "awards_clean = awards_clean[[\n",
+    "    'ocid',\n",
+    "    'award_id',\n",
+    "    'award_amount',\n",
+    "    'award_date'\n",
+    "]]"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "f2ca750a",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Suppliers\n",
+    "suppliers_clean = dfs[\"awa_suppliers\"].rename(columns={\n",
+    "    'compiledRelease/awards/0/id': 'award_id',\n",
+    "    'compiledRelease/awards/0/suppliers/0/id': 'supplier_id',\n",
+    "    'compiledRelease/awards/0/suppliers/0/name': 'supplier_name'\n",
+    "})\n",
+    "\n",
+    "suppliers_clean = suppliers_clean[[\n",
+    "    'award_id',\n",
+    "    'supplier_id',\n",
+    "    'supplier_name'\n",
+    "]]"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "27ad4291",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Contracts\n",
+    "contracts_clean = dfs[\"contracts\"].rename(columns={\n",
+    "    'compiledRelease/contracts/0/id': 'contract_id',\n",
+    "    'compiledRelease/contracts/0/awardID': 'award_id',\n",
+    "    'compiledRelease/contracts/0/title': 'contract_title',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/dateSigned': 'date_signed',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/value/amount': 'contract_amount',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/period/durationInDays':\n",
+    "        'contract_duration_days',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/implementation/finalValue/amount':\n",
+    "        'final_amount'\n",
+    "})\n",
+    "\n",
+    "contracts_clean = contracts_clean[[\n",
+    "    'contract_id',\n",
+    "    'award_id',\n",
+    "    'contract_title',\n",
+    "    'date_signed',\n",
+    "    'contract_amount',\n",
+    "    'contract_duration_days',\n",
+    "    'final_amount'\n",
+    "]]"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "3c5d374e",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Con_items\n",
+    "items_clean = dfs[\"con_items\"].rename(columns={\n",
+    "    'compiledRelease/contracts/0/id': 'contract_id',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/items/0/description':\n",
+    "        'item_description',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/items/0/classification/id':\n",
+    "        'classification_id',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/items/0/classification/description':\n",
+    "        'classification_description',\n",
+    "\n",
+    "    'compiledRelease/contracts/0/items/0/unit/name':\n",
+    "        'unit_name'\n",
+    "})\n",
+    "\n",
+    "items_clean = items_clean[[\n",
+    "    'contract_id',\n",
+    "    'item_description',\n",
+    "    'classification_id',\n",
+    "    'classification_description',\n",
+    "    'unit_name'\n",
+    "]]"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "b151ca19",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Parties\n",
+    "buyers_geo = dfs[\"parties\"][\n",
+    "    dfs[\"parties\"]['compiledRelease/parties/0/roles']\n",
+    "        == 'buyer;procuringEntity'\n",
+    "].copy()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "d04407ef",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Parties\n",
+    "buyers_geo = buyers_geo.rename(columns={\n",
+    "    'compiledRelease/parties/0/id': 'buyer_id',\n",
+    "\n",
+    "    'compiledRelease/parties/0/address/locality':\n",
+    "        'locality',\n",
+    "\n",
+    "    'compiledRelease/parties/0/address/region':\n",
+    "        'region',\n",
+    "\n",
+    "    'compiledRelease/parties/0/address/department':\n",
+    "        'department'\n",
+    "})\n",
+    "\n",
+    "buyers_geo = buyers_geo[[\n",
+    "    'buyer_id',\n",
+    "    'department',\n",
+    "    'region',\n",
+    "    'locality'\n",
+    "]]"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 12,
+   "id": "bd961457",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "(1313, 12)\n",
+      "(1186, 4)\n",
+      "(1170, 3)\n",
+      "(1087, 7)\n",
+      "(1120, 5)\n",
+      "(1313, 4)\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(records_clean.shape)\n",
+    "print(awards_clean.shape)\n",
+    "print(suppliers_clean.shape)\n",
+    "print(contracts_clean.shape)\n",
+    "print(items_clean.shape)\n",
+    "print(buyers_geo.shape)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "11aa5dfc",
+   "metadata": {},
+   "source": [
+    "### **Construir el DataFrame Maestro**"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "27bf176d",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 1. Adjudicaciones + Proveedores\n",
+    "df_master = (\n",
+    "    awards_clean\n",
+    "    .merge(\n",
+    "        suppliers_clean,\n",
+    "        on='award_id',\n",
+    "        how='left'\n",
+    "    )\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "ab92f053",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 2. Agregar Contratos\n",
+    "df_master = df_master.merge(\n",
+    "    contracts_clean,\n",
+    "    on='award_id',\n",
+    "    how='left'\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "62a4a87a",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 3. Agregar Información del Proceso\n",
+    "df_master = df_master.merge(\n",
+    "    records_clean,\n",
+    "    on='ocid',\n",
+    "    how='left'\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "5f267b61",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 4. Eliminar duplicados para el merge\n",
+    "buyers_geo = buyers_geo.drop_duplicates(\n",
+    "    subset=['buyer_id']\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "9a44dc67",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 4. Agregar Ubicación\n",
+    "df_master = df_master.merge(\n",
+    "    buyers_geo,\n",
+    "    on='buyer_id',\n",
+    "    how='left'\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "e1f89b69",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# 5. Agregar Ítems\n",
+    "df_master = df_master.merge(\n",
+    "    items_clean,\n",
+    "    on='contract_id',\n",
+    "    how='left'\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "b1df346e",
+   "metadata": {},
+   "source": [
+    "### **CONVERTIR FECHAS**"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 32,
+   "id": "5e5e4f51",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "date_cols = [\n",
+    "    'tender_date',\n",
+    "    'award_date',\n",
+    "    'date_signed'\n",
+    "]\n",
+    "\n",
+    "for col in date_cols:\n",
+    "    df_master[col] = pd.to_datetime(\n",
+    "        df_master[col],\n",
+    "        errors='coerce'\n",
+    "    )"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "1cd7eb2e",
+   "metadata": {},
+   "source": [
+    "### **Crear variables derivadas**"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 34,
+   "id": "77ca59e8",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "#  Año y mes\n",
+    "df_master['year'] = df_master['award_date'].dt.year\n",
+    "df_master['month'] = df_master['award_date'].dt.month"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 35,
+   "id": "4c02ad38",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Ahorro\n",
+    "df_master['saving_amount'] = (\n",
+    "    df_master['budget_amount']\n",
+    "    - df_master['award_amount']\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 36,
+   "id": "ed235180",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Descuento porcentual\n",
+    "df_master['saving_pct'] = (\n",
+    "    (df_master['budget_amount']\n",
+    "     - df_master['award_amount'])\n",
+    "    / df_master['budget_amount']\n",
+    ") * 100"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "3d8d048f",
+   "metadata": {},
+   "source": [
+    "### **Guardar**"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 64,
+   "id": "8bea8a46",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "df_master.to_parquet(\n",
+    "    \"parquet/df_enero.parquet\",\n",
+    "    index=False\n",
+    ")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "b0609987",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.12.10"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
